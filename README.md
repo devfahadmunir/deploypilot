@@ -333,6 +333,34 @@ Each case in `evals/agent_set.json` runs through the real model and server, and 
 
 ---
 
+## Phase 7: Chat in Open WebUI
+
+`agent/webui.py` wraps the agent in an OpenAI-compatible API (`/v1/models`, `/v1/chat/completions`), so [Open WebUI](https://openwebui.com) or any OpenAI-compatible chat UI can talk to it.
+
+```
+Open WebUI ──▶ agent/webui.py (:8100) ──▶ agent.ask() ──▶ Gemini + MCP server
+```
+
+1. Start the MCP server (`MCP_TRANSPORT=http python server/acme_server.py`), then `python -m agent.webui`.
+2. In Open WebUI: Admin Settings → Connections → OpenAI → add `http://host.docker.internal:8100/v1` (use `http://localhost:8100/v1` if Open WebUI is not in Docker). Any API key works.
+3. Pick the **acme-agent** model.
+
+**Refund approval in a chat window:** the server's approval request cannot be answered live over a chat API, so the call is declined and the reply asks for confirmation. Typing `approve` re-runs the previous question with approval granted. Approval still never comes from the model.
+
+**Limits:** the answer arrives in one piece (no token streaming); history is rebuilt from chat text, so earlier tool results are not remembered; there is no login on this endpoint, so keep it on localhost (set `WEBUI_ROLE=viewer` for read-only).
+
+### Sample questions to try
+
+| Question | Shows |
+|---|---|
+| How long do Premium customers have to request a refund? | Knowledge-base search with citation |
+| Look up sarah.khan@example.com and list her recent orders | Database tools |
+| Can order 2 be refunded under our policy? | Several tools combined with business rules |
+| Refund order 1 in full, it arrived damaged. Then reply `approve` | Human-approved write |
+| Refund order 1 again | Double-refund protection |
+
+---
+
 ## Roadmap
 
 - [x] **Phase 0:** Acme backend (database, seed data, knowledge base)
@@ -342,6 +370,13 @@ Each case in `evals/agent_set.json` runs through the real model and server, and 
 - [x] **Phase 4:** Remote transport, auth, permissions, and confirmation for risky actions
 - [x] **Phase 5:** Custom agent client
 - [x] **Phase 6:** Evals, cost tracking, Docker deployment
+- [x] **Phase 7:** Chat in Open WebUI
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE). All data is synthetic; "Acme Store" is fictional.
 
 ---
 
